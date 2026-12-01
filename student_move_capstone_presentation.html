@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Move — Capstone Level 3 Presentation</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #070913;
+      color: #f8fafc;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      margin: 0;
+      user-select: none;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Ambient Glowing Radial Orbs */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(20px);
+    }
+
+    .orb-blue {
+      width: 540px;
+      height: 540px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.17) 0%, rgba(7, 9, 19, 0) 70%);
+      top: -140px;
+      left: -120px;
+    }
+
+    .orb-purple {
+      width: 580px;
+      height: 580px;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.16) 0%, rgba(7, 9, 19, 0) 70%);
+      bottom: -160px;
+      right: -110px;
+    }
+
+    .orb-teal {
+      width: 440px;
+      height: 440px;
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.14) 0%, rgba(7, 9, 19, 0) 70%);
+      top: 38%;
+      left: 44%;
+    }
+
+    /* 3D Glassmorphism Card */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.45) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-5px) scale(1.01);
+      border-color: rgba(56, 189, 248, 0.42);
+      box-shadow: 0 28px 50px -12px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #38bdf8 0%, #a855f7 52%, #14b8a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Slide Deck Transitions */
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(18px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Slide Index Drawer */
+    .drawer-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #three-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between relative">
+
+  <!-- Ambient Glows -->
+  <div class="ambient-orb orb-blue"></div>
+  <div class="ambient-orb orb-purple"></div>
+  <div class="ambient-orb orb-teal"></div>
+
+  <!-- Top Progress Bar -->
+  <div class="fixed top-0 left-0 right-0 h-1 bg-white/5 z-40">
+    <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-purple-500 to-teal-400 transition-all duration-300" style="width: 5.55%;"></div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="relative z-30 flex items-center justify-between px-6 md:px-10 py-3.5 border-b border-white/10 bg-slate-950/40 backdrop-blur-md">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-purple-500 to-teal-400 flex items-center justify-center shadow-lg shadow-sky-500/20">
+        <i class="fa-solid fa-bus-simple text-white text-sm"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold tracking-tight text-white text-sm md:text-base">Student Move</span>
+          <span class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/25 text-purple-300 text-[10px] mono font-semibold">CAPSTONE · LEVEL 3</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden md:block">WE Applied Technology Schools · Dakahlia</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="toggleDrawer()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 transition flex items-center gap-2 cursor-pointer" title="Open All Slides Overview">
+        <i class="fa-solid fa-grid-2 text-sky-400"></i>
+        <span class="hidden sm:inline">All Slides</span>
+      </button>
+      <span id="slide-counter" class="px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-sky-300 text-xs font-bold mono">
+        1 / 18
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Viewport Stage -->
+  <main class="relative flex-1 w-full max-w-7xl mx-auto px-6 md:px-10 py-4 md:py-5 overflow-hidden">
+
+    <!-- ==================== SLIDE 1: TITLE SLIDE + 3D THREE.JS ==================== -->
+    <section class="slide active" data-title="01 · Title Slide">
+      <div class="flex-1 flex flex-col lg:flex-row items-center justify-between gap-8 my-auto">
+        <div class="w-full lg:w-7/12 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-semibold mono">
+              WE Applied Technology Schools · Dakahlia
+            </span>
+            <span class="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 text-xs font-semibold mono">
+              Capstone · Level 3
+            </span>
+          </div>
+
+          <p class="text-xs md:text-sm font-semibold text-teal-400 tracking-wide uppercase mono">
+            <i class="fa-solid fa-compass mr-1.5"></i> Challenge: Smart &amp; Safe Community Mobility
+          </p>
+
+          <h1 class="text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-none">
+            Student <span class="gradient-text">Move</span>
+          </h1>
+
+          <p class="text-base md:text-lg text-slate-300 leading-relaxed max-w-2xl">
+            A trusted smart transportation website connecting <span class="text-sky-400 font-semibold">students</span> with <span class="text-purple-400 font-semibold">verified drivers</span> for safe, organized school and university commutes.
+          </p>
+
+          <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 max-w-xl">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300">
+                <i class="fa-solid fa-people-group"></i>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-400 mono uppercase">Project Team</p>
+                <p class="text-sm font-bold text-white">Team Student Move</p>
+              </div>
+            </div>
+            <div class="h-8 w-px bg-white/10 hidden sm:block"></div>
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
+                <i class="fa-solid fa-chalkboard-user"></i>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-400 mono uppercase">Supervisor</p>
+                <p class="text-sm font-bold text-white">Eng. [Supervisor Name]</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4 pt-1">
+            <button onclick="nextSlide()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 via-purple-500 to-teal-500 text-white font-bold text-sm shadow-lg shadow-purple-500/25 hover:opacity-95 transition flex items-center gap-2 cursor-pointer">
+              Start Presentation <i class="fa-solid fa-arrow-right"></i>
+            </button>
+            <span class="text-xs text-slate-400 mono hidden sm:flex items-center gap-2">
+              <i class="fa-solid fa-computer-mouse text-sky-400"></i> Move cursor to orbit 3D transit network
+            </span>
+          </div>
+        </div>
+
+        <!-- 3D Interactive Canvas -->
+        <div class="w-full lg:w-5/12 h-[300px] lg:h-[430px] glass-card rounded-3xl relative overflow-hidden">
+          <div id="three-container" class="w-full h-full"></div>
+          <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-[11px] text-slate-400 mono pointer-events-none">
+            <span>3D Mobility Network Core</span>
+            <span class="text-teal-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span> Interactive</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Smart Student Transportation</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: THE TEAM — MEET OUR TEAM ==================== -->
+    <section class="slide" data-title="02 · Meet Our Team">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-purple-400 mono">THE TEAM · TEAM STUDENT MOVE</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Meet Our <span class="gradient-text">Team</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 my-auto">
+        <!-- Member 1 -->
+        <div class="glass-card rounded-3xl p-5 flex flex-col items-center text-center justify-between space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-sky-500/25">1</div>
+          <div>
+            <h3 class="font-bold text-lg text-white">Member 1</h3>
+            <p class="text-xs font-bold text-sky-400 mono mt-0.5">Team Leader</p>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">Plans the work, coordinates tasks, and leads system architecture.</p>
+          <span class="px-2.5 py-1 rounded-full bg-sky-500/10 border border-sky-400/20 text-[10px] text-sky-300 mono">Planning &amp; Leadership</span>
+        </div>
+
+        <!-- Member 2 -->
+        <div class="glass-card rounded-3xl p-5 flex flex-col items-center text-center justify-between space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-400 to-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-purple-500/25">2</div>
+          <div>
+            <h3 class="font-bold text-lg text-white">Member 2</h3>
+            <p class="text-xs font-bold text-purple-400 mono mt-0.5">Recorder</p>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">Writes interview notes, user quotes, and project documentation.</p>
+          <span class="px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-400/20 text-[10px] text-purple-300 mono">Research &amp; Notes</span>
+        </div>
+
+        <!-- Member 3 -->
+        <div class="glass-card rounded-3xl p-5 flex flex-col items-center text-center justify-between space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-teal-500/25">3</div>
+          <div>
+            <h3 class="font-bold text-lg text-white">Member 3</h3>
+            <p class="text-xs font-bold text-teal-400 mono mt-0.5">Timekeeper</p>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">Watches project deadlines, sprint milestones, and testing schedules.</p>
+          <span class="px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-400/20 text-[10px] text-teal-300 mono">Schedule &amp; QA</span>
+        </div>
+
+        <!-- Member 4 -->
+        <div class="glass-card rounded-3xl p-5 flex flex-col items-center text-center justify-between space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-400 to-violet-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-indigo-500/25">4</div>
+          <div>
+            <h3 class="font-bold text-lg text-white">Member 4</h3>
+            <p class="text-xs font-bold text-indigo-400 mono mt-0.5">Reporter</p>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">Presents the solution to the panel and communicates user insights.</p>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-400/20 text-[10px] text-indigo-300 mono">Pitch &amp; UI/UX</span>
+        </div>
+
+        <!-- Member 5 -->
+        <div class="glass-card rounded-3xl p-5 flex flex-col items-center text-center justify-between space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-teal-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-cyan-500/25">5</div>
+          <div>
+            <h3 class="font-bold text-lg text-white">Member 5</h3>
+            <p class="text-xs font-bold text-cyan-400 mono mt-0.5">Supporting / Developer</p>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">Builds the website frontend, Laravel REST API, and MySQL database.</p>
+          <span class="px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/20 text-[10px] text-cyan-300 mono">Full-Stack Dev</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-between items-center text-xs text-slate-400 mono pt-2 border-t border-white/5">
+        <span class="text-purple-300 font-semibold"><i class="fa-solid fa-graduation-cap mr-1.5"></i> Under the supervision of Eng. [Supervisor Name]</span>
+        <span>WE Applied Technology Schools · Dakahlia | Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: WHERE WE START (INTRODUCTION) ==================== -->
+    <section class="slide" data-title="03 · Where We Start">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-sky-400 mono">WHERE WE START · INTRODUCTION</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Our <span class="gradient-text">Challenge</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 my-auto">
+        <!-- Card 1 -->
+        <div class="glass-card rounded-3xl p-8 border-t-4 border-t-sky-400 space-y-5">
+          <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 text-2xl">
+            <i class="fa-solid fa-globe"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-white">The challenge we were given</h3>
+          <p class="text-base text-slate-300 leading-relaxed">
+            Use technology to solve a real problem in our community. We examined the daily mobility struggles of <span class="text-sky-400 font-semibold">school and university students</span> commuting across cities and villages.
+          </p>
+          <div class="pt-2 flex items-center gap-2 text-xs text-sky-300 mono">
+            <i class="fa-solid fa-bullseye"></i> Focus: Smart Daily Student Commuting
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="glass-card rounded-3xl p-8 border-t-4 border-t-purple-500 space-y-5">
+          <div class="w-14 h-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-400 text-2xl">
+            <i class="fa-solid fa-lightbulb"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-white">Why we chose this project</h3>
+          <p class="text-base text-slate-300 leading-relaxed">
+            Students face <span class="text-purple-400 font-semibold">random, unorganized transport, seat shortages, and safety concerns</span> every single morning, while drivers lack an organized system to manage rides and seats efficiently.
+          </p>
+          <div class="pt-2 flex items-center gap-2 text-xs text-purple-300 mono">
+            <i class="fa-solid fa-shield-heart"></i> Goal: Safe, Reliable &amp; Organized Rides
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: STEP 1 · EMPATHIZE — WHO ARE OUR USERS? ==================== -->
+    <section class="slide" data-title="04 · Who Are Our Users?">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-teal-400 mono">STEP 1 · EMPATHIZE</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Who Are <span class="gradient-text">Our Users?</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-auto items-stretch">
+        <!-- Main Persona Card (7 cols) -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-7 border-l-4 border-l-teal-400 flex flex-col justify-between space-y-4">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-400 to-sky-500 flex items-center justify-center text-white text-2xl font-bold shadow-lg">
+              <i class="fa-solid fa-user-graduate"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-teal-400 mono">Meet our main user (Persona)</span>
+              <h3 class="text-2xl font-extrabold text-white">Youssef, 17</h3>
+              <p class="text-xs text-slate-400">High School / University Student · Commutes Daily</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+              <p class="text-xs font-bold text-teal-400 mono uppercase mb-1"><i class="fa-solid fa-flag-checkered mr-1"></i> Goal</p>
+              <p class="text-sm text-slate-200">Book a guaranteed, safe seat on time without morning stress.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+              <p class="text-xs font-bold text-rose-400 mono uppercase mb-1"><i class="fa-solid fa-face-frown mr-1"></i> Frustration</p>
+              <p class="text-sm text-slate-200">Unpredictable rides, overcrowding, and no driver verification.</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-teal-500/10 border border-teal-400/20 text-xs text-teal-200 flex items-center gap-2.5">
+            <i class="fa-solid fa-location-dot text-teal-400"></i>
+            <span>Travels 5 days/week between his hometown and campus, needing fixed schedules and transparent pricing.</span>
+          </div>
+        </div>
+
+        <!-- Primary & Secondary Users (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-5">
+          <div class="glass-card rounded-3xl p-6 flex-1 flex flex-col justify-center space-y-2 border-l-4 border-l-sky-400">
+            <div class="flex items-center gap-2.5 text-sky-400">
+              <i class="fa-solid fa-users text-lg"></i>
+              <h3 class="text-lg font-bold text-white">Primary Users</h3>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Students commuting daily to schools and universities who need quick route search and instant seat booking.
+            </p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 flex-1 flex flex-col justify-center space-y-2 border-l-4 border-l-purple-400">
+            <div class="flex items-center gap-2.5 text-purple-400">
+              <i class="fa-solid fa-id-card text-lg"></i>
+              <h3 class="text-lg font-bold text-white">Secondary Users</h3>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Verified drivers managing daily trips, platform administrators overseeing safety &amp; pricing, and parents seeking peace of mind.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: STEP 1 · EMPATHIZE — HOW WE COLLECTED INFORMATION ==================== -->
+    <section class="slide" data-title="05 · How We Collected Info">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-teal-400 mono">STEP 1 · EMPATHIZE · FIELD RESEARCH</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">How We Collected <span class="gradient-text">Information</span></h2>
+      </div>
+
+      <!-- 4 Stat Badges -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-card rounded-2xl p-5 text-center">
+          <p class="text-3xl md:text-4xl font-extrabold text-sky-400">12</p>
+          <p class="text-xs text-slate-300 mt-1 font-medium">Students Interviewed</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5 text-center">
+          <p class="text-3xl md:text-4xl font-extrabold text-purple-400">5</p>
+          <p class="text-xs text-slate-300 mt-1 font-medium">Drivers Interviewed</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5 text-center">
+          <p class="text-3xl md:text-4xl font-extrabold text-teal-400">4</p>
+          <p class="text-xs text-slate-300 mt-1 font-medium">Campus &amp; Station Observations</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5 text-center">
+          <p class="text-3xl md:text-4xl font-extrabold text-indigo-400">20 min</p>
+          <p class="text-xs text-slate-300 mt-1 font-medium">Avg. Commute Tracking</p>
+        </div>
+      </div>
+
+      <!-- 4 Numbered Steps -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 my-auto">
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-300 font-extrabold flex items-center justify-center mono">1</div>
+          <h3 class="text-lg font-bold text-white">Plan</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Designed targeted interview questions for students, drivers, and parents around daily commute pain points.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/30 text-purple-300 font-extrabold flex items-center justify-center mono">2</div>
+          <h3 class="text-lg font-bold text-white">Interview</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Conducted face-to-face interviews with students and local drivers to understand seat booking challenges.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 text-teal-300 font-extrabold flex items-center justify-center mono">3</div>
+          <h3 class="text-lg font-bold text-white">Observe</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Observed peak morning and afternoon campus departure stations to track delays and crowding.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-extrabold flex items-center justify-center mono">4</div>
+          <h3 class="text-lg font-bold text-white">Analyze</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Synthesized notes into key patterns: trust, seat availability visibility, and fair dynamic pricing.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: STEP 1 · EMPATHIZE — WHAT WE LEARNED ==================== -->
+    <section class="slide" data-title="06 · What We Learned">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-teal-400 mono">STEP 1 · EMPATHIZE · FINDINGS</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">What We <span class="gradient-text">Learned</span></h2>
+      </div>
+
+      <div class="space-y-4 my-auto">
+        <!-- Quote 1 -->
+        <div class="glass-card rounded-3xl p-6 border-l-4 border-l-sky-400 flex items-start gap-5">
+          <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 text-xl shrink-0">
+            <i class="fa-solid fa-quote-left"></i>
+          </div>
+          <div>
+            <p class="text-lg md:text-xl font-bold text-white">
+              “I wait 30 minutes every morning not knowing if any bus still has an empty seat, and often end up late for my first lecture.”
+            </p>
+            <p class="text-xs text-sky-400 mono mt-2 font-semibold">— University Student, Interview 2</p>
+          </div>
+        </div>
+
+        <!-- Quote 2 -->
+        <div class="glass-card rounded-3xl p-6 border-l-4 border-l-purple-400 flex items-start gap-5">
+          <div class="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-400 text-xl shrink-0">
+            <i class="fa-solid fa-quote-left"></i>
+          </div>
+          <div>
+            <p class="text-lg md:text-xl font-bold text-white">
+              “Managing student reservations through random phone calls and messages leaves me with half-empty seats or last-minute cancellations.”
+            </p>
+            <p class="text-xs text-purple-400 mono mt-2 font-semibold">— Route Driver, Interview 6</p>
+          </div>
+        </div>
+
+        <!-- Quote 3 -->
+        <div class="glass-card rounded-3xl p-6 border-l-4 border-l-teal-400 flex items-start gap-5">
+          <div class="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-400/30 flex items-center justify-center text-teal-400 text-xl shrink-0">
+            <i class="fa-solid fa-quote-left"></i>
+          </div>
+          <div>
+            <p class="text-lg md:text-xl font-bold text-white">
+              “We want a platform where drivers are verified and we can see the exact seat count and trip details before booking.”
+            </p>
+            <p class="text-xs text-teal-400 mono mt-2 font-semibold">— High School Student &amp; Parent, Interview 10</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: STEP 1 · EMPATHIZE — EMPATHY MAP ==================== -->
+    <section class="slide" data-title="07 · Empathy Map">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-teal-400 mono">STEP 1 · EMPATHIZE · YOUSSEF, STUDENT</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Empathy <span class="gradient-text">Map</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 my-auto">
+        <!-- SAYS -->
+        <div class="glass-card rounded-3xl p-6 space-y-3 border-t-2 border-t-sky-400">
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-comment-dots text-sky-400 text-lg"></i>
+            <h3 class="text-base font-extrabold text-sky-400 mono uppercase">SAYS</h3>
+          </div>
+          <ul class="space-y-2 text-sm text-slate-200">
+            <li class="flex items-start gap-2"><span class="text-sky-400">•</span> “I never know when the next ride is coming or if seats are left.”</li>
+            <li class="flex items-start gap-2"><span class="text-sky-400">•</span> “Fares fluctuate randomly without clear rules.”</li>
+          </ul>
+        </div>
+
+        <!-- THINKS -->
+        <div class="glass-card rounded-3xl p-6 space-y-3 border-t-2 border-t-purple-400">
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-brain text-purple-400 text-lg"></i>
+            <h3 class="text-base font-extrabold text-purple-400 mono uppercase">THINKS</h3>
+          </div>
+          <ul class="space-y-2 text-sm text-slate-200">
+            <li class="flex items-start gap-2"><span class="text-purple-400">•</span> “Can I trust this unverified driver on a long route?”</li>
+            <li class="flex items-start gap-2"><span class="text-purple-400">•</span> “Booking my seat online in advance would save so much time.”</li>
+          </ul>
+        </div>
+
+        <!-- DOES -->
+        <div class="glass-card rounded-3xl p-6 space-y-3 border-t-2 border-t-teal-400">
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-person-walking text-teal-400 text-lg"></i>
+            <h3 class="text-base font-extrabold text-teal-400 mono uppercase">DOES</h3>
+          </div>
+          <ul class="space-y-2 text-sm text-slate-200">
+            <li class="flex items-start gap-2"><span class="text-teal-400">•</span> Leaves home 45 minutes early to stand in crowded stations.</li>
+            <li class="flex items-start gap-2"><span class="text-teal-400">•</span> Searches scattered social media groups for drivers.</li>
+          </ul>
+        </div>
+
+        <!-- FEELS -->
+        <div class="glass-card rounded-3xl p-6 space-y-3 border-t-2 border-t-rose-400">
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-heart-pulse text-rose-400 text-lg"></i>
+            <h3 class="text-base font-extrabold text-rose-400 mono uppercase">FEELS</h3>
+          </div>
+          <ul class="space-y-2 text-sm text-slate-200">
+            <li class="flex items-start gap-2"><span class="text-rose-400">•</span> Stressed about missing morning classes and exams.</li>
+            <li class="flex items-start gap-2"><span class="text-rose-400">•</span> Frustrated by overcrowded, disorganized vehicles.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: STEP 1 · EMPATHIZE — WHAT WE UNDERSTOOD ==================== -->
+    <section class="slide" data-title="08 · What We Understood">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-teal-400 mono">STEP 1 · EMPATHIZE · INSIGHTS</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">What We <span class="gradient-text">Understood</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-auto">
+        <!-- Pain -->
+        <div class="glass-card rounded-3xl p-8 text-center space-y-4 border-b-4 border-b-rose-500">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400 text-3xl">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <h3 class="text-2xl font-extrabold text-white">Pain</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Random, stressful daily commutes, unknown seat availability, and unverified rides that cause delays and safety anxiety.
+          </p>
+        </div>
+
+        <!-- Need -->
+        <div class="glass-card rounded-3xl p-8 text-center space-y-4 border-b-4 border-b-sky-400">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 text-3xl">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <h3 class="text-2xl font-extrabold text-white">Need</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            A reliable, easy-to-use digital way to search routes by location, view driver details, and reserve a guaranteed seat.
+          </p>
+        </div>
+
+        <!-- Opportunity -->
+        <div class="glass-card rounded-3xl p-8 text-center space-y-4 border-b-4 border-b-teal-400">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-teal-500/15 border border-teal-400/30 flex items-center justify-center text-teal-400 text-3xl">
+            <i class="fa-solid fa-lightbulb"></i>
+          </div>
+          <h3 class="text-2xl font-extrabold text-white">Opportunity</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            A centralized smart platform connecting students with verified drivers, live seat counters, and admin-regulated dynamic pricing.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9: STEP 2 · DEFINE — THE PROBLEM WE SOLVE ==================== -->
+    <section class="slide" data-title="09 · The Problem We Solve">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-purple-400 mono">STEP 2 · DEFINE · PROBLEM</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">The Problem <span class="gradient-text">We Solve</span></h2>
+      </div>
+
+      <div class="space-y-4 my-auto">
+        <!-- Problem Statement -->
+        <div class="glass-card rounded-3xl p-6 border-l-4 border-l-rose-400">
+          <p class="text-xs font-bold text-rose-400 mono uppercase mb-1.5"><i class="fa-solid fa-circle-exclamation mr-1.5"></i> Problem Statement</p>
+          <p class="text-base md:text-lg font-semibold text-white">
+            Students struggle with disorganized, unsafe, and unpredictable daily transportation to schools and universities, while drivers lack a structured system to manage seats.
+          </p>
+        </div>
+
+        <!-- Point of View -->
+        <div class="glass-card rounded-3xl p-6 border-l-4 border-l-sky-400">
+          <p class="text-xs font-bold text-sky-400 mono uppercase mb-1.5"><i class="fa-solid fa-user-check mr-1.5"></i> Point of View (POV)</p>
+          <p class="text-base md:text-lg font-semibold text-white">
+            Students need a trusted digital platform to book seats with verified drivers because current transit relies on chaotic, unverified, and overcrowded options.
+          </p>
+        </div>
+
+        <!-- How Might We -->
+        <div class="glass-card rounded-3xl p-6 bg-gradient-to-r from-sky-500/15 via-purple-500/15 to-teal-500/15 border border-sky-400/30">
+          <p class="text-xs font-bold text-teal-300 mono uppercase mb-1.5"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> How Might We...</p>
+          <p class="text-lg md:text-xl font-extrabold text-white">
+            …transform student transportation from random daily chaos into an organized, safe, and scalable digital system?
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: GLOBAL GOALS — SDGs ==================== -->
+    <section class="slide" data-title="10 · Sustainable Development Goals">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-sky-400 mono">GLOBAL GOALS · UN SDGs</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Sustainable Development <span class="gradient-text">Goals</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-auto">
+        <!-- SDG 4 -->
+        <div class="glass-card rounded-3xl p-7 space-y-4 border-t-4 border-t-rose-500">
+          <div class="flex items-center justify-between">
+            <span class="w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-400/30 text-rose-300 text-2xl font-extrabold flex items-center justify-center">4</span>
+            <i class="fa-solid fa-book-open-reader text-rose-400 text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Quality Education</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Reliable, punctual student transit ensures students arrive on time, reduce absenteeism, and focus on their education.
+          </p>
+        </div>
+
+        <!-- SDG 9 -->
+        <div class="glass-card rounded-3xl p-7 space-y-4 border-t-4 border-t-purple-500">
+          <div class="flex items-center justify-between">
+            <span class="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-400/30 text-purple-300 text-2xl font-extrabold flex items-center justify-center">9</span>
+            <i class="fa-solid fa-microchip text-purple-400 text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Industry, Innovation &amp; Infrastructure</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Builds smart digital mobility infrastructure connecting local transport fleets with modern web booking technology.
+          </p>
+        </div>
+
+        <!-- SDG 11 -->
+        <div class="glass-card rounded-3xl p-7 space-y-4 border-t-4 border-t-teal-400">
+          <div class="flex items-center justify-between">
+            <span class="w-14 h-14 rounded-2xl bg-teal-500/20 border border-teal-400/30 text-teal-300 text-2xl font-extrabold flex items-center justify-center">11</span>
+            <i class="fa-solid fa-city text-teal-400 text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Sustainable Cities &amp; Communities</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Promotes safe, organized, and efficient shared student transport that reduces traffic congestion and carbon emissions.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11: STEP 3 · RESEARCH — EARLIER SOLUTIONS ==================== -->
+    <section class="slide" data-title="11 · Earlier Solutions">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-purple-400 mono">STEP 3 · RESEARCH · EXISTING IDEAS</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Earlier <span class="gradient-text">Solutions</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-auto">
+        <!-- Alternative 1 -->
+        <div class="glass-card rounded-3xl p-7 space-y-4">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 text-2xl">
+            <i class="fa-brands fa-whatsapp"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Informal WhatsApp / FB Groups</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Students and drivers post scattered messages in chat groups.
+          </p>
+          <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-400/20 text-xs text-rose-300">
+            <i class="fa-solid fa-xmark mr-1"></i> Chaotic messages, no live seat guarantee, and zero driver verification.
+          </div>
+        </div>
+
+        <!-- Alternative 2 -->
+        <div class="glass-card rounded-3xl p-7 space-y-4">
+          <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400 text-2xl">
+            <i class="fa-solid fa-van-shuttle"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Random Street Microbuses</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Waiting on main roads for passing public transport vehicles.
+          </p>
+          <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-400/20 text-xs text-rose-300">
+            <i class="fa-solid fa-xmark mr-1"></i> Overcrowded, unsafe, unpredictable schedules, and frequent delays.
+          </div>
+        </div>
+
+        <!-- Alternative 3 -->
+        <div class="glass-card rounded-3xl p-7 space-y-4">
+          <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 text-2xl">
+            <i class="fa-solid fa-car-side"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">General Ride-Hailing Apps</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            On-demand private ride apps such as Uber or Careem.
+          </p>
+          <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-400/20 text-xs text-rose-300">
+            <i class="fa-solid fa-xmark mr-1"></i> Too expensive for daily student commutes and not built for fixed school/uni routes.
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12: STEP 4 · IDEATE — OUR SOLUTION ==================== -->
+    <section class="slide" data-title="12 · Our Solution">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-sky-400 mono">STEP 4 · IDEATE · SOLUTION</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Our <span class="gradient-text">Solution</span></h2>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 border-l-4 border-l-sky-400">
+        <p class="text-base md:text-lg text-slate-200 font-medium">
+          <span class="text-sky-400 font-bold">Student Move</span> is a smart web platform connecting students with verified drivers to search routes, reserve seats, and manage commutes effortlessly.
+        </p>
+      </div>
+
+      <!-- 4 Workflow Steps -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 my-auto">
+        <div class="glass-card rounded-3xl p-6 space-y-3 relative">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white font-extrabold flex items-center justify-center text-lg shadow-lg">1</div>
+          <h3 class="text-xl font-bold text-white">Verify Driver</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Admin verifies driver documents, licenses, and vehicle details before trips go live.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3 relative">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-400 to-indigo-600 text-white font-extrabold flex items-center justify-center text-lg shadow-lg">2</div>
+          <h3 class="text-xl font-bold text-white">Search Route</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Students filter available trips by pickup location, destination campus, and schedule.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3 relative">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 text-white font-extrabold flex items-center justify-center text-lg shadow-lg">3</div>
+          <h3 class="text-xl font-bold text-white">Book Seat</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Real-time seat counter shows booked vs. remaining seats with instant reservation.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3 relative">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-sky-600 text-white font-extrabold flex items-center justify-center text-lg shadow-lg">4</div>
+          <h3 class="text-xl font-bold text-white">Ride Safely</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Students ride with trusted drivers at clear, admin-regulated dynamic fares.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 13: STEP 4 · IDEATE — OUR UNIQUE SELLING POINT ==================== -->
+    <section class="slide" data-title="13 · Unique Selling Point">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-purple-400 mono">STEP 4 · IDEATE · USP</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Our Unique <span class="gradient-text">Selling Point</span></h2>
+      </div>
+
+      <!-- Hero Banner -->
+      <div class="glass-card rounded-2xl p-5 bg-gradient-to-r from-sky-500/15 via-purple-500/15 to-teal-500/15 border border-purple-400/30">
+        <p class="text-[11px] font-bold text-sky-300 mono uppercase mb-1">WHAT MAKES US DIFFERENT</p>
+        <p class="text-base md:text-lg font-bold text-white">
+          Dedicated student transit combining verified drivers, live seat tracking, and dynamic pricing in one unified web platform.
+        </p>
+      </div>
+
+      <!-- 4 Pillars -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-auto">
+        <div class="glass-card rounded-2xl p-5 space-y-2">
+          <i class="fa-solid fa-star text-sky-400 text-xl"></i>
+          <h3 class="font-bold text-base text-white">Differentiated</h3>
+          <p class="text-xs text-slate-300">Live booked vs. remaining seat counter built specifically for student routes.</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 space-y-2">
+          <i class="fa-solid fa-chart-line text-purple-400 text-xl"></i>
+          <h3 class="font-bold text-base text-white">Impact Driven</h3>
+          <p class="text-xs text-slate-300">Directly supports SDG 4, 9, and 11 with safer, punctual student commutes.</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 space-y-2">
+          <i class="fa-solid fa-heart text-rose-400 text-xl"></i>
+          <h3 class="font-bold text-base text-white">User Focused</h3>
+          <p class="text-xs text-slate-300">Shaped by 17 real student &amp; driver interviews and responsive mobile-first design.</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 space-y-2">
+          <i class="fa-solid fa-shield-halved text-teal-400 text-xl"></i>
+          <h3 class="font-bold text-base text-white">Sustainable Edge</h3>
+          <p class="text-xs text-slate-300">Admin-verified drivers and dynamic pricing keep fares fair and fleets profitable.</p>
+        </div>
+      </div>
+
+      <!-- Why not the others? Quick Comparison Footer -->
+      <div class="glass-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <span class="font-bold text-teal-300 mono uppercase">Why not the others?</span>
+        <span class="text-slate-300"><b class="text-rose-400">WhatsApp:</b> Unverified &amp; chaotic</span>
+        <span class="text-slate-300"><b class="text-rose-400">Street Microbuses:</b> No seat guarantee</span>
+        <span class="text-slate-300"><b class="text-rose-400">Private Ride Apps:</b> High daily cost</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 14: STEP 5 · PROTOTYPE — SYSTEM ARCHITECTURE ==================== -->
+    <section class="slide" data-title="14 · System Architecture">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-sky-400 mono">STEP 5 · PROTOTYPE · ARCHITECTURE</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">System Architecture &amp; <span class="gradient-text">Tech Stack</span></h2>
+      </div>
+
+      <!-- 4-Tier Architecture Flow Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 my-auto">
+        <div class="glass-card rounded-3xl p-6 text-center space-y-3 border-t-4 border-t-sky-400">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 text-xl">
+            <i class="fa-solid fa-users"></i>
+          </div>
+          <p class="text-[11px] font-bold text-sky-400 mono uppercase">01 · USERS LAYER</p>
+          <h3 class="text-lg font-bold text-white">3 Role Portals</h3>
+          <p class="text-xs text-slate-300">Student, Driver, and Admin authenticated interfaces.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 text-center space-y-3 border-t-4 border-t-purple-400">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300 text-xl">
+            <i class="fa-solid fa-laptop-code"></i>
+          </div>
+          <p class="text-[11px] font-bold text-purple-400 mono uppercase">02 · UI / FRONTEND</p>
+          <h3 class="text-lg font-bold text-white">React + Vite</h3>
+          <p class="text-xs text-slate-300">Fast SPA built with JavaScript (ES6+) and responsive CSS.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 text-center space-y-3 border-t-4 border-t-rose-400">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-rose-300 text-xl">
+            <i class="fa-solid fa-server"></i>
+          </div>
+          <p class="text-[11px] font-bold text-rose-400 mono uppercase">03 · BACKEND / API</p>
+          <h3 class="text-lg font-bold text-white">Laravel + PHP</h3>
+          <p class="text-xs text-slate-300">REST API handling auth, seat locks, and dynamic pricing.</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 text-center space-y-3 border-t-4 border-t-teal-400">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 text-xl">
+            <i class="fa-solid fa-database"></i>
+          </div>
+          <p class="text-[11px] font-bold text-teal-400 mono uppercase">04 · DATA &amp; CLOUD</p>
+          <h3 class="text-lg font-bold text-white">MySQL &amp; Vercel</h3>
+          <p class="text-xs text-slate-300">Relational database storage with GitHub &amp; Vercel CI/CD.</p>
+        </div>
+      </div>
+
+      <!-- Tech Stack Pills -->
+      <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-center gap-2.5">
+        <span class="text-xs font-bold text-slate-400 mono mr-2">TECH STACK:</span>
+        <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-semibold mono">React</span>
+        <span class="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 text-xs font-semibold mono">Vite</span>
+        <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold mono">JavaScript</span>
+        <span class="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-semibold mono">CSS</span>
+        <span class="px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-300 text-xs font-semibold mono">Laravel</span>
+        <span class="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-semibold mono">PHP</span>
+        <span class="px-3 py-1 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-semibold mono">REST API</span>
+        <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mono">MySQL</span>
+        <span class="px-3 py-1 rounded-full bg-slate-500/20 border border-slate-400/30 text-slate-200 text-xs font-semibold mono">GitHub · Vercel</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 15: STEP 5 · PROTOTYPE — OUR PROTOTYPE ==================== -->
+    <section class="slide" data-title="15 · Our Prototype Screens">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-sky-400 mono">STEP 5 · PROTOTYPE · KEY SCREENS &amp; ROLES</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Our <span class="gradient-text">Prototype</span></h2>
+      </div>
+
+      <!-- 3 Main Interface Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-auto">
+        <!-- Screen 1 -->
+        <div class="glass-card rounded-3xl p-6 space-y-4 border-t-4 border-t-sky-400">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-sky-400 mono">SCREEN 1 · STUDENT PORTAL</span>
+            <i class="fa-solid fa-user-graduate text-sky-400 text-lg"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Route Search &amp; Seat Booking</h3>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-400"></i> Search trips by pickup location &amp; destination</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-400"></i> View verified driver profile &amp; vehicle details</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-400"></i> Book available seats and track trip status</li>
+          </ul>
+        </div>
+
+        <!-- Screen 2 -->
+        <div class="glass-card rounded-3xl p-6 space-y-4 border-t-4 border-t-purple-400">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-purple-400 mono">SCREEN 2 · DRIVER DASHBOARD</span>
+            <i class="fa-solid fa-steering-wheel text-purple-400 text-lg"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Trip &amp; Capacity Management</h3>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-400"></i> Publish and manage daily route schedules</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-400"></i> Configure total seat capacity per vehicle</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-400"></i> Receive and confirm student seat bookings</li>
+          </ul>
+        </div>
+
+        <!-- Screen 3 -->
+        <div class="glass-card rounded-3xl p-6 space-y-4 border-t-4 border-t-teal-400">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-teal-400 mono">SCREEN 3 · ADMIN PANEL</span>
+            <i class="fa-solid fa-shield-halved text-teal-400 text-lg"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Verification &amp; Dynamic Pricing</h3>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-teal-400"></i> Review and approve driver credentials</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-teal-400"></i> Monitor all users, active routes, and bookings</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-teal-400"></i> Configure and update dynamic trip pricing</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 3 Highlight Badges -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="glass-card rounded-2xl p-3.5 flex items-center justify-center gap-2.5 text-xs font-bold text-sky-300">
+          <i class="fa-solid fa-mobile-screen-button text-sky-400"></i> Responsive Web Design (Desktop &amp; Mobile)
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 flex items-center justify-center gap-2.5 text-xs font-bold text-purple-300">
+          <i class="fa-solid fa-chair text-purple-400"></i> Real-Time Booked vs. Remaining Seat Counter
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 flex items-center justify-center gap-2.5 text-xs font-bold text-teal-300">
+          <i class="fa-solid fa-circle-check text-teal-400"></i> 100% Verified Drivers &amp; Safe Accounts
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 16: STEP 5 · PROTOTYPE — MATERIALS & TOOLS ==================== -->
+    <section class="slide" data-title="16 · Materials & Tools">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-sky-400 mono">STEP 5 · PROTOTYPE · RESOURCES</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Materials &amp; <span class="gradient-text">Tools We Used</span></h2>
+      </div>
+
+      <div class="glass-card rounded-3xl overflow-hidden my-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-white/5 border-b border-white/10 text-xs font-bold uppercase tracking-wider text-sky-300 mono">
+              <th class="py-3.5 px-6">Development / Prototyping Tool</th>
+              <th class="py-3.5 px-6">Purpose in Student Move</th>
+              <th class="py-3.5 px-6 text-right">Cost (EGP)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/10 text-sm">
+            <tr class="hover:bg-white/5 transition">
+              <td class="py-3.5 px-6 font-bold text-white"><i class="fa-brands fa-react text-sky-400 mr-2"></i> React &amp; Vite</td>
+              <td class="py-3.5 px-6 text-slate-300">Interactive frontend components, fast bundling, and responsive UI</td>
+              <td class="py-3.5 px-6 text-right font-bold text-teal-400 mono">0 EGP (Open Source)</td>
+            </tr>
+            <tr class="hover:bg-white/5 transition">
+              <td class="py-3.5 px-6 font-bold text-white"><i class="fa-brands fa-laravel text-rose-400 mr-2"></i> Laravel &amp; PHP</td>
+              <td class="py-3.5 px-6 text-slate-300">RESTful API backend, role authentication, and dynamic pricing logic</td>
+              <td class="py-3.5 px-6 text-right font-bold text-teal-400 mono">0 EGP (Open Source)</td>
+            </tr>
+            <tr class="hover:bg-white/5 transition">
+              <td class="py-3.5 px-6 font-bold text-white"><i class="fa-solid fa-database text-purple-400 mr-2"></i> MySQL Database</td>
+              <td class="py-3.5 px-6 text-slate-300">Relational storage for users, verified drivers, routes, and seat counts</td>
+              <td class="py-3.5 px-6 text-right font-bold text-teal-400 mono">0 EGP (Open Source)</td>
+            </tr>
+            <tr class="hover:bg-white/5 transition">
+              <td class="py-3.5 px-6 font-bold text-white"><i class="fa-brands fa-github text-slate-300 mr-2"></i> GitHub &amp; Vercel</td>
+              <td class="py-3.5 px-6 text-slate-300">Team version control, collaborative workflow, and cloud hosting</td>
+              <td class="py-3.5 px-6 text-right font-bold text-teal-400 mono">0 EGP (Free Tier)</td>
+            </tr>
+            <tr class="hover:bg-white/5 transition">
+              <td class="py-3.5 px-6 font-bold text-white"><i class="fa-solid fa-mobile-screen text-amber-400 mr-2"></i> UI Wireframes &amp; Testing Devices</td>
+              <td class="py-3.5 px-6 text-slate-300">Prototyping screens and testing responsiveness on laptops &amp; phones</td>
+              <td class="py-3.5 px-6 text-right font-bold text-sky-400 mono">0 EGP (Team Devices)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 17: STEP 6 · TEST — TESTING & FUTURE DEVELOPMENT ==================== -->
+    <section class="slide" data-title="17 · Testing & Future Roadmap">
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-teal-400 mono">STEP 6 · TEST · VALIDATION &amp; NEXT STEPS</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold mt-1">Testing &amp; <span class="gradient-text">Future Roadmap</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-auto">
+        <!-- Card 1: What We Tested -->
+        <div class="glass-card rounded-3xl p-6 space-y-4 border-t-4 border-t-sky-400">
+          <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 text-xl">
+            <i class="fa-solid fa-vial-circle-check"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">What We Tested</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Tested the complete seat booking flow, real-time seat counter updates, and Student/Driver/Admin dashboards with fellow students and drivers.
+          </p>
+          <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-400/20 text-xs text-sky-300 mono">
+            <i class="fa-solid fa-stopwatch mr-1"></i> Avg. seat booking completed in &lt; 25s
+          </div>
+        </div>
+
+        <!-- Card 2: What We Found & Improved -->
+        <div class="glass-card rounded-3xl p-6 space-y-4 border-t-4 border-t-purple-400">
+          <div class="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-400 text-xl">
+            <i class="fa-solid fa-wand-sparkles"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">What We Found &amp; Improved</h3>
+          <ul class="space-y-2 text-xs text-slate-300 leading-relaxed">
+            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-purple-400 mt-0.5"></i> Added high-contrast remaining-seat badges for quick scanning.</li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-purple-400 mt-0.5"></i> Highlighted driver verification badges to boost student &amp; parent trust.</li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-purple-400 mt-0.5"></i> Refined mobile-first touch layouts for fast one-handed booking.</li>
+          </ul>
+        </div>
+
+        <!-- Card 3: Future Roadmap -->
+        <div class="glass-card rounded-3xl p-6 space-y-4 border-t-4 border-t-teal-400">
+          <div class="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-400/30 flex items-center justify-center text-teal-400 text-xl">
+            <i class="fa-solid fa-rocket"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white">Future Roadmap</h3>
+          <ul class="space-y-2 text-xs text-slate-300 leading-relaxed">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-location-crosshairs text-teal-400"></i> Live GPS bus tracking on interactive map</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-bell text-teal-400"></i> Instant trip notifications &amp; parent alerts</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-star text-teal-400"></i> Two-way driver &amp; student rating system</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-credit-card text-teal-400"></i> E-payment integration &amp; monthly passes</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-brain text-teal-400"></i> AI route suggestions &amp; smart trip distribution</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 18: THANK YOU ==================== -->
+    <section class="slide" data-title="18 · Thank You">
+      <div class="flex-1 flex flex-col items-center justify-center text-center max-w-3xl mx-auto space-y-6 my-auto">
+        <span class="px-4 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold mono uppercase tracking-widest">
+          Capstone · Level 3 · Presentation Complete
+        </span>
+
+        <h1 class="text-6xl md:text-7xl font-extrabold tracking-tight">
+          THANK <span class="gradient-text">YOU</span>
+        </h1>
+
+        <div class="space-y-2">
+          <h2 class="text-2xl md:text-3xl font-bold text-white">Student Move</h2>
+          <p class="text-base md:text-lg text-slate-300 leading-relaxed">
+            Transforming student transportation from random chaos into an organized, scalable digital system.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl px-10 py-6 space-y-2 border border-purple-400/30 bg-gradient-to-r from-sky-500/10 via-purple-500/10 to-teal-500/10">
+          <p class="text-xl font-bold text-white flex items-center justify-center gap-2.5">
+            <i class="fa-solid fa-comments text-teal-400"></i> Any questions?
+          </p>
+          <p class="text-sm text-slate-300">We are happy to answer and demonstrate our prototype.</p>
+        </div>
+
+        <p class="text-xs text-purple-300 font-semibold mono">
+          Special thanks to Eng. [Supervisor Name] for guidance and supervision.
+        </p>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-500 mono pt-2 border-t border-white/5">
+        <span>WE Applied Technology Schools · Dakahlia</span>
+        <span>Student Move · Capstone Level 3</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Interactive Navigation Bar -->
+  <footer class="relative z-30 px-6 md:px-10 py-3 border-t border-white/10 bg-slate-950/50 backdrop-blur-md flex items-center justify-between gap-4">
+    <!-- Clickable Dots -->
+    <div id="dots-container" class="flex items-center gap-1.5 overflow-x-auto py-1"></div>
+
+    <!-- Prev / Next Buttons -->
+    <div class="flex items-center gap-2.5 shrink-0">
+      <button onclick="prevSlide()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-chevron-left"></i> <span>Previous</span>
+      </button>
+      <button onclick="nextSlide()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500/25 to-purple-500/25 hover:from-sky-500/35 hover:to-purple-500/35 border border-sky-400/30 text-xs font-bold text-sky-300 transition flex items-center gap-2 cursor-pointer">
+        <span>Next</span> <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  </footer>
+
+  <!-- All Slides Drawer Modal -->
+  <div id="slide-drawer" class="drawer-backdrop fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xl flex items-center justify-center p-6">
+    <div class="glass-card rounded-3xl w-full max-w-5xl max-h-[85vh] p-6 md:p-8 flex flex-col space-y-6">
+      <div class="flex items-center justify-between border-b border-white/10 pb-4">
+        <div>
+          <h3 class="text-xl font-extrabold text-white">Presentation Navigator</h3>
+          <p class="text-xs text-slate-400 mono">Click any slide to jump directly (18 Slides)</p>
+        </div>
+        <button onclick="toggleDrawer()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="drawer-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. MULTI-SLIDE DECK NAVIGATION LOGIC
+    // ==========================================
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counterEl = document.getElementById('slide-counter');
+    const progressBar = document.getElementById('progress-bar');
+    const dotsContainer = document.getElementById('dots-container');
+    const drawer = document.getElementById('slide-drawer');
+    const drawerGrid = document.getElementById('drawer-grid');
+    let currentIndex = 0;
+
+    // Build clickable bottom indicator dots & drawer items
+    slides.forEach((slide, index) => {
+      const title = slide.getAttribute('data-title') || `Slide ${index + 1}`;
+
+      // Bottom Dot
+      const dot = document.createElement('button');
+      dot.title = title;
+      dot.className = `h-2 rounded-full transition-all duration-300 cursor-pointer ${
+        index === 0 ? 'w-6 bg-sky-400' : 'w-2 bg-white/20 hover:bg-white/40'
+      }`;
+      dot.addEventListener('click', () => goToSlide(index));
+      dotsContainer.appendChild(dot);
+
+      // Drawer Card
+      const item = document.createElement('button');
+      item.className = 'text-left p-3.5 rounded-2xl bg-white/5 hover:bg-sky-500/15 border border-white/10 hover:border-sky-400/40 transition flex items-center justify-between gap-2 cursor-pointer';
+      item.innerHTML = `
+        <span class="text-xs font-bold text-white truncate">${title}</span>
+        <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-sky-400"></i>
+      `;
+      item.addEventListener('click', () => {
+        goToSlide(index);
+        toggleDrawer(false);
+      });
+      drawerGrid.appendChild(item);
+    });
+
+    function updateDeckUI() {
+      slides.forEach((slide, idx) => {
+        slide.classList.toggle('active', idx === currentIndex);
+      });
+
+      const dots = dotsContainer.children;
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].className = `h-2 rounded-full transition-all duration-300 cursor-pointer ${
+          i === currentIndex ? 'w-6 bg-sky-400' : 'w-2 bg-white/20 hover:bg-white/40'
+        }`;
+      }
+
+      counterEl.textContent = `${currentIndex + 1} / ${slides.length}`;
+      const percent = ((currentIndex + 1) / slides.length) * 100;
+      progressBar.style.width = `${percent}%`;
+    }
+
+    function nextSlide() {
+      currentIndex = (currentIndex + 1) % slides.length;
+      updateDeckUI();
+    }
+
+    function prevSlide() {
+      currentIndex = (currentIndex - 1 + slides.length) % slides.length;
+      updateDeckUI();
+    }
+
+    function goToSlide(index) {
+      if (index >= 0 && index < slides.length) {
+        currentIndex = index;
+        updateDeckUI();
+      }
+    }
+
+    function toggleDrawer(forceState) {
+      if (typeof forceState === 'boolean') {
+        drawer.classList.toggle('open', forceState);
+      } else {
+        drawer.classList.toggle('open');
+      }
+    }
+
+    // Keyboard Controls: Left/Right Arrows, Spacebar, Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && drawer.classList.contains('open')) {
+        toggleDrawer(false);
+        return;
+      }
+      if (drawer.classList.contains('open')) return;
+
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    // Touch Swipe Support for Mobile/Tablets
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].screenX;
+      const diff = touchStartX - touchEndX;
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) nextSlide();
+        else prevSlide();
+      }
+    }, { passive: true });
+
+    // ==========================================
+    // 2. THREE.JS INTERACTIVE 3D TRANSIT HUB (SLIDE 1)
+    // ==========================================
+    window.addEventListener('load', () => {
+      const container = document.getElementById('three-container');
+      if (!container || typeof THREE === 'undefined') return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        container.clientWidth / container.clientHeight,
+        0.1,
+        1000
+      );
+      camera.position.z = 5.4;
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const hubGroup = new THREE.Group();
+      scene.add(hubGroup);
+
+      // Outer Geodesic Wireframe Sphere (Transit Network)
+      const outerGeo = new THREE.IcosahedronGeometry(1.4, 1);
+      const outerMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.55
+      });
+      const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+      hubGroup.add(outerMesh);
+
+      // Inner Glowing Core
+      const coreGeo = new THREE.OctahedronGeometry(0.82, 0);
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: 0xa855f7,
+        emissive: 0x581c87,
+        roughness: 0.25,
+        metalness: 0.85
+      });
+      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+      hubGroup.add(coreMesh);
+
+      // Route Orbit Ring 1 (Teal)
+      const ring1Geo = new THREE.TorusGeometry(2.05, 0.025, 16, 100);
+      const ring1Mat = new THREE.MeshBasicMaterial({
+        color: 0x14b8a6,
+        transparent: true,
+        opacity: 0.78
+      });
+      const ring1 = new THREE.Mesh(ring1Geo, ring1Mat);
+      ring1.rotation.x = Math.PI / 3;
+      hubGroup.add(ring1);
+
+      // Route Orbit Ring 2 (Purple)
+      const ring2Geo = new THREE.TorusGeometry(2.35, 0.02, 16, 100);
+      const ring2Mat = new THREE.MeshBasicMaterial({
+        color: 0xa855f7,
+        transparent: true,
+        opacity: 0.65
+      });
+      const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+      ring2.rotation.y = Math.PI / 3;
+      hubGroup.add(ring2);
+
+      // Orbiting Shuttle / Student Nodes
+      const nodeGeo = new THREE.SphereGeometry(0.11, 16, 16);
+      const shuttle1 = new THREE.Mesh(nodeGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      const shuttle2 = new THREE.Mesh(nodeGeo, new THREE.MeshBasicMaterial({ color: 0x2dd4bf }));
+      ring1.add(shuttle1);
+      ring2.add(shuttle2);
+
+      // Lights
+      const light1 = new THREE.PointLight(0x38bdf8, 2.2, 15);
+      light1.position.set(4, 4, 4);
+      scene.add(light1);
+
+      const light2 = new THREE.PointLight(0xa855f7, 2.2, 15);
+      light2.position.set(-4, -3, 3);
+      scene.add(light2);
+
+      // Smooth Mouse Tilt Tracking
+      let targetRotX = 0;
+      let targetRotY = 0;
+
+      document.addEventListener('mousemove', (e) => {
+        const normX = (e.clientX / window.innerWidth) * 2 - 1;
+        const normY = -(e.clientY / window.innerHeight) * 2 + 1;
+        targetRotY = normX * 0.7;
+        targetRotX = -normY * 0.7;
+      });
+
+      window.addEventListener('resize', () => {
+        if (!container.clientWidth || !container.clientHeight) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        outerMesh.rotation.y += 0.004;
+        outerMesh.rotation.x += 0.002;
+        coreMesh.rotation.y -= 0.008;
+
+        // Move shuttles along orbit rings
+        shuttle1.position.set(Math.cos(t * 1.4) * 2.05, Math.sin(t * 1.4) * 2.05, 0);
+        shuttle2.position.set(Math.cos(-t * 1.1) * 2.35, Math.sin(-t * 1.1) * 2.35, 0);
+
+        // Smooth interpolation toward mouse position
+        hubGroup.rotation.y += (targetRotY - hubGroup.rotation.y) * 0.06;
+        hubGroup.rotation.x += (targetRotX - hubGroup.rotation.x) * 0.06;
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    });
+  </script>
+</body>
+</html>
